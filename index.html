@@ -35,15 +35,32 @@ h2{font:400 20px Bungee,sans-serif;color:var(--teal);margin:26px 0 10px}
 .champ{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:18px 20px;margin-bottom:12px;border-radius:16px;border:2px solid var(--amber);background:linear-gradient(100deg,rgba(255,194,51,.18),rgba(255,79,139,.12))}
 .cn{font:400 clamp(20px,4vw,28px) Bungee,sans-serif;flex:1 1 220px}.tr{font-size:30px}
 .yr{display:inline-block;background:var(--amber);color:#2a1a00;font:400 14px Bungee,sans-serif;border-radius:8px;padding:3px 10px;margin-left:6px;transform:rotate(-2deg)}
+.bk{display:flex;gap:36px;overflow-x:auto;padding:12px 4px 24px}
+.bcol{min-width:210px}.bcol h3{font:400 13px Bungee,sans-serif;color:var(--amber);text-align:center;margin:0 0 10px}
+.slots{display:flex;flex-direction:column;height:560px}
+.m{flex:1;display:flex;align-items:center;position:relative}
+.g{width:210px;position:relative;border-radius:12px;border:2px solid var(--line);background:linear-gradient(160deg,var(--bg2),#1a0f3a)}
+.g.tbd,.g.pend{border-style:dashed;opacity:.85}
+.p{display:flex;justify-content:space-between;gap:8px;padding:9px 12px}.p+.p{border-top:1px solid var(--line)}
+.p:first-child{border-radius:10px 10px 0 0}.p:last-child{border-radius:0 0 10px 10px}
+.p.win{background:linear-gradient(90deg,rgba(52,224,192,.3),transparent);color:var(--teal);font-weight:800}
+.p.lose{color:var(--mut);opacity:.6}.sc{font-variant-numeric:tabular-nums}
+.bcol:not(:last-child) .g::after,.bcol:not(:first-child) .g::before{content:'';position:absolute;top:50%;width:18px;border-top:2px solid var(--pink)}
+.bcol:not(:last-child) .g::after{left:100%}.bcol:not(:first-child) .g::before{right:100%}
+.bcol:not(:last-child) .m:nth-child(odd)::before{content:'';position:absolute;left:228px;top:50%;height:100%;border-left:2px solid var(--pink)}
+.king{width:210px;text-align:center;padding:22px 10px;border-radius:16px;border:2px solid var(--amber);background:linear-gradient(160deg,rgba(255,194,51,.28),rgba(255,79,139,.2));box-shadow:0 0 30px rgba(255,194,51,.4)}
+.king .t{font-size:56px;animation:bob 2.4s ease-in-out infinite}.king b{display:block;font:400 18px Bungee,sans-serif}.king small{color:var(--amber)}
+@keyframes bob{50%{transform:translateY(-8px) rotate(-6deg)}}
+@media(prefers-reduced-motion:reduce){.king .t{animation:none}}
 footer{text-align:center;color:var(--mut);font-size:13px;margin-top:36px}
 </style></head><body><main>
 <header><div class="beer">🍺🏈</div><h1>Don't Drink<br>and Draft</h1><p class="sub">Since 2023: bad drafts, worse trades, every score on the record.</p></header>
 <nav role="tablist" id="tabs"></nav><div id="view"></div><footer id="foot"></footer></main>
 <script>
-const TABS=['Leaderboard','Seasons','Head to head','Champions'],INACTIVE=['mattlangstrom','kfuke'];
+const TABS=['Leaderboard','Seasons','Head to head','Bracket','Champions'],INACTIVE=['mattlangstrom','kfuke'];
 const DIV_TITLES={2024:['tony5repsmn','mijuzu','bigdawge108','jaketheplumber'],2025:['whitecastlefarts','aidanindy','bigdawge108','kfuke']}; // add each finished season's division winners here
 const divT=u=>Object.values(DIV_TITLES).filter(a=>a.includes(u)).length;
-let G=[],tab=0,sel={season:null,user:null,opp:''},sort={0:{k:2,d:-1},1:{k:2,d:-1}};
+let G=[],ALL=[],tab=0,sel={season:null,user:null,opp:'',bs:null},sort={0:{k:2,d:-1},1:{k:2,d:-1}};
 const $=id=>document.getElementById(id),at=u=>'@'+u;
 const name=u=>at(u)+(INACTIVE.includes(u)?'<span class="tag">💤 Inactive</span>':'');
 function rec(rows,u){let w=0,l=0,t=0;for(const g of rows){const f=g.a===u?g.pa:g.pb,o=g.a===u?g.pb:g.pa;f>o?w++:f<o?l++:t++}const n=w+l+t;return{w,l,t,n,pct:n?(w+t/2)/n:0}}
@@ -75,13 +92,28 @@ const vs=o=>all.filter(g=>g.a===o||g.b===o);
 const sum=table(['Opponent','Reg. season','Playoffs'],opps.filter(o=>!sel.opp||o===sel.opp).map(o=>[name(o),wl(rec(vs(o).filter(g=>g.t==='reg'),A)),wl(rec(vs(o).filter(g=>g.t==='po'),A))]));
 const list=all.filter(g=>!sel.opp||vs(sel.opp).includes(g)).sort((a,b)=>b.s-a.s||(a.t<b.t?1:-1)).map(g=>{const f=g.a===A?g.pa:g.pb,o=g.a===A?g.pb:g.pa,r=f>o?'W':f<o?'L':'T';return[g.s,g.t==='reg'?'Week '+g.w:g.w,name(g.a===A?g.b:g.a),`${f.toFixed(2)} - ${o.toFixed(2)}`,`<span class="${r}">${r}</span>`]});
 return `<select id="u" aria-label="User">${uopts(us,A)}</select><select id="o" aria-label="Opponent"><option value="">All opponents</option>${uopts(opps,sel.opp)}</select>${sum}<h2>Every matchup</h2>`+table(['Season','Round','Opponent','Score','Result'],list)}
+function bracket(){const S=[...new Set(ALL.filter(g=>g.t==='po').map(g=>g.s))].sort((a,b)=>b-a);
+if(!S.length)return '<p class="note">No playoff games yet.</p>';sel.bs??=S[0];
+const P=ALL.filter(g=>g.t==='po'&&g.s===sel.bs),R=['Quarterfinal','Semifinal','Championship'],N=[4,2,1],H=['Quarterfinals','Semifinals','Championship','Champion'];
+const cols=R.map(r=>P.filter(g=>g.w===r));
+for(let r=1;r>=0;r--){const nx=cols[r+1];cols[r]=cols[r].map((g,i)=>{const j=nx.findIndex(n=>[n.a,n.b].some(p=>p&&p!=='bye'&&(p===g.a||p===g.b)));return{g,i,f:j<0?i>>1:j}}).sort((x,y)=>x.f-y.f||x.i-y.i).map(x=>x.g)}
+cols.forEach((c,r)=>{while(c.length<N[r])c.push(null)});
+const card=g=>{if(!g)return `<div class="g tbd"><div class="p"><span>TBD</span></div><div class="p"><span>TBD</span></div></div>`;
+const w=g.bye?g.a:g.pend?null:winner(g);
+const row=(u,x)=>`<div class="p${u&&w&&u===w?' win':w&&u&&u!==w?' lose':''}"><span>${!u?'TBD':u==='bye'?'BYE':at(u)}</span><span class="sc">${x}</span></div>`;
+return `<div class="g${g.pend?' pend':''}">${row(g.a,g.bye?'✓':g.pend?'':g.pa.toFixed(2))}${row(g.b,g.bye||g.pend?'':g.pb.toFixed(2))}</div>`};
+const fin=cols[2][0],champ=fin&&!fin.pend?winner(fin):null;
+const king=`<div class="king"><div class="t">🏆</div><b>${champ?at(champ):'TBD'}</b><small>${sel.bs} champion</small></div>`;
+return `<select id="bs" aria-label="Season">${S.map(s=>`<option${s==sel.bs?' selected':''}>${s}</option>`).join('')}</select><div class="bk">`
++cols.map((c,r)=>`<div class="bcol"><h3>${H[r]}</h3><div class="slots">${c.map(g=>`<div class="m">${card(g)}</div>`).join('')}</div></div>`).join('')
++`<div class="bcol"><h3>${H[3]}</h3><div class="slots"><div class="m">${king}</div></div></div></div><p class="note">Winners advance to the right. Dashed cards are games still to be played.</p>`}
 function champs(){const c={};titles().forEach(t=>(c[t.u]??=[]).push(t.s));
 return Object.entries(c).sort((a,b)=>b[1].length-a[1].length||Math.min(...a[1])-Math.min(...b[1])).map(([u,s])=>`<div class="champ"><div class="cn">${name(u)}</div><div class="tr">${'🏆'.repeat(s.length)}</div><div>${s.sort().map(y=>`<span class="yr">${y}</span>`).join('')}</div></div>`).join('')}
 function render(){$('tabs').innerHTML=TABS.map((t,i)=>`<button role="tab" aria-selected="${i===tab}" data-i="${i}">${t}</button>`).join('');
-$('view').innerHTML=[leaderboard,seasons,h2h,champs][tab]();
-for(const [id,k] of [['s','season'],['u','user'],['o','opp']]){const e=$(id);if(e)e.onchange=()=>{sel[k]=k==='season'?+e.value:e.value;if(k==='user')sel.opp='';render()}}
+$('view').innerHTML=[leaderboard,seasons,h2h,bracket,champs][tab]();
+for(const [id,k] of [['s','season'],['u','user'],['o','opp'],['bs','bs']]){const e=$(id);if(e)e.onchange=()=>{sel[k]=k==='season'||k==='bs'?+e.value:e.value;if(k==='user')sel.opp='';render()}}
 document.querySelectorAll('th button').forEach(b=>b.onclick=()=>{const s=sort[+b.dataset.s],k=+b.dataset.k;s.d=s.k===k?-s.d:(k?-1:1);s.k=k;render()});
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=+b.dataset.i;render()})}
-fetch('data.json').then(r=>r.json()).then(d=>{G=d.games;$('foot').textContent='Updated '+new Date(d.updated).toLocaleDateString();render()})
+fetch('data.json').then(r=>r.json()).then(d=>{ALL=d.games;G=ALL.filter(g=>!g.pend);$('foot').textContent='Updated '+new Date(d.updated).toLocaleDateString();render()})
 .catch(()=>$('foot').textContent='No data yet. Run the "Refresh league data" workflow to create data.json.');
 </script></body></html>
