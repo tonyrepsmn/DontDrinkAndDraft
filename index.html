@@ -36,7 +36,7 @@ h2{font:400 20px Bungee,sans-serif;color:var(--teal);margin:26px 0 10px}
 .cn{font:400 clamp(20px,4vw,28px) Bungee,sans-serif;flex:1 1 220px}.tr{font-size:30px}
 .yr{display:inline-block;background:var(--amber);color:#2a1a00;font:400 14px Bungee,sans-serif;border-radius:8px;padding:3px 10px;margin-left:6px;transform:rotate(-2deg)}
 .bk{display:flex;gap:36px;overflow-x:auto;padding:12px 4px 24px}
-.bcol{min-width:210px}.bcol h3{font:400 13px Bungee,sans-serif;color:var(--amber);text-align:center;margin:0 0 10px}
+.bcol{min-width:210px}.bcol h3{font:400 13px Bungee,sans-serif;color:var(--amber);text-align:center;margin:0 0 10px}.bcol h3 small{display:block;color:var(--teal);font:600 12px Outfit,sans-serif;margin-top:2px}
 .slots{display:flex;flex-direction:column;height:560px}
 .m{flex:1;display:flex;align-items:center;position:relative}
 .g{width:210px;position:relative;border-radius:12px;border:2px solid var(--line);background:linear-gradient(160deg,var(--bg2),#1a0f3a)}
@@ -57,8 +57,8 @@ footer{text-align:center;color:var(--mut);font-size:13px;margin-top:36px}
 <header><div class="beer">🍺🏈</div><h1>Don't Drink<br>and Draft</h1><p class="sub">Since 2023: bad drafts, worse trades, every score on the record.</p></header>
 <nav role="tablist" id="tabs"></nav><div id="view"></div><footer id="foot"></footer></main>
 <script>
-const TABS=['Leaderboard','Seasons','Head to head','Bracket','Champions'],INACTIVE=['mattlangstrom','kfuke'];
-const DIV_TITLES={2024:['tony5repsmn','mijuzu','bigdawge108','jaketheplumber'],2025:['whitecastlefarts','aidanindy','bigdawge108','kfuke']}; // add each finished season's division winners here
+const TABS=['Leaderboard','Seasons','Head to head','Playoff bracket','Champions'],INACTIVE=['mattlangstrom','kfuke'];
+const DIV_TITLES={2024:['tony5repsmn','mijuzu','bigdawge108','jaketheplumber'],2025:['whitecastlefarts','aidanindy','bigdawge108','kfuke'],2026:['crazedgravy','jakebitey','aidanindy','chooba']}; // add each finished season's division winners here
 const divT=u=>Object.values(DIV_TITLES).filter(a=>a.includes(u)).length;
 let G=[],ALL=[],tab=0,sel={season:null,user:null,opp:'',bs:null},sort={0:{k:2,d:-1},1:{k:2,d:-1}};
 const $=id=>document.getElementById(id),at=u=>'@'+u;
@@ -94,7 +94,7 @@ const list=all.filter(g=>!sel.opp||vs(sel.opp).includes(g)).sort((a,b)=>b.s-a.s|
 return `<select id="u" aria-label="User">${uopts(us,A)}</select><select id="o" aria-label="Opponent"><option value="">All opponents</option>${uopts(opps,sel.opp)}</select>${sum}<h2>Every matchup</h2>`+table(['Season','Round','Opponent','Score','Result'],list)}
 function bracket(){const S=[...new Set(ALL.filter(g=>g.t==='po').map(g=>g.s))].sort((a,b)=>b-a);
 if(!S.length)return '<p class="note">No playoff games yet.</p>';sel.bs??=S[0];
-const P=ALL.filter(g=>g.t==='po'&&g.s===sel.bs),R=['Quarterfinal','Semifinal','Championship'],N=[4,2,1],H=['Quarterfinals','Semifinals','Championship','Champion'];
+const P=ALL.filter(g=>g.t==='po'&&g.s===sel.bs),R=['Quarterfinal','Semifinal','Championship'],N=[4,2,1],H=['Quarterfinals','Semifinals','Championship','Champion'],WK=sel.bs>=2026?['Week 13','Weeks 14-15','Weeks 16-17']:[];
 const cols=R.map(r=>P.filter(g=>g.w===r));
 for(let r=1;r>=0;r--){const nx=cols[r+1];cols[r]=cols[r].map((g,i)=>{const j=nx.findIndex(n=>[n.a,n.b].some(p=>p&&p!=='bye'&&(p===g.a||p===g.b)));return{g,i,f:j<0?i>>1:j}}).sort((x,y)=>x.f-y.f||x.i-y.i).map(x=>x.g)}
 cols.forEach((c,r)=>{while(c.length<N[r])c.push(null)});
@@ -105,8 +105,8 @@ return `<div class="g${g.pend?' pend':''}">${row(g.a,g.bye?'✓':g.pend?'':g.pa.
 const fin=cols[2][0],champ=fin&&!fin.pend?winner(fin):null;
 const king=`<div class="king"><div class="t">🏆</div><b>${champ?at(champ):'TBD'}</b><small>${sel.bs} champion</small></div>`;
 return `<select id="bs" aria-label="Season">${S.map(s=>`<option${s==sel.bs?' selected':''}>${s}</option>`).join('')}</select><div class="bk">`
-+cols.map((c,r)=>`<div class="bcol"><h3>${H[r]}</h3><div class="slots">${c.map(g=>`<div class="m">${card(g)}</div>`).join('')}</div></div>`).join('')
-+`<div class="bcol"><h3>${H[3]}</h3><div class="slots"><div class="m">${king}</div></div></div></div><p class="note">Winners advance to the right. Dashed cards are games still to be played.</p>`}
++cols.map((c,r)=>`<div class="bcol"><h3>${H[r]}<small>${WK[r]||'&nbsp;'}</small></h3><div class="slots">${c.map(g=>`<div class="m">${card(g)}</div>`).join('')}</div></div>`).join('')
++`<div class="bcol"><h3>${H[3]}<small>&nbsp;</small></h3><div class="slots"><div class="m">${king}</div></div></div></div><p class="note">Winners advance to the right. Dashed cards are games still to be played.</p>`}
 function champs(){const c={};titles().forEach(t=>(c[t.u]??=[]).push(t.s));
 return Object.entries(c).sort((a,b)=>b[1].length-a[1].length||Math.min(...a[1])-Math.min(...b[1])).map(([u,s])=>`<div class="champ"><div class="cn">${name(u)}</div><div class="tr">${'🏆'.repeat(s.length)}</div><div>${s.sort().map(y=>`<span class="yr">${y}</span>`).join('')}</div></div>`).join('')}
 function render(){$('tabs').innerHTML=TABS.map((t,i)=>`<button role="tab" aria-selected="${i===tab}" data-i="${i}">${t}</button>`).join('');
