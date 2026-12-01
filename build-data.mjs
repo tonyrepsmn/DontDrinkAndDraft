@@ -51,14 +51,16 @@ for (const row of rows) {
   const [season, round, a, b, pa, pb] = row.split(',');
   if (!season) continue;
   const r = /quarter/i.test(round) ? 'Quarterfinal' : /semi/i.test(round) ? 'Semifinal' : 'Championship';
+  const t = s => /^\s*(@?tbd)?\s*$/i.test(s || '') ? '' : who(s); // blank or TBD = not decided yet
   const bye = /^\s*bye\s*$/i.test(b) ? a : /^\s*bye\s*$/i.test(a) ? b : null;
+  const pend = !bye && (!t(a) || !t(b) || !(pa || '').trim() || !(pb || '').trim()); // no result yet
   // A bye counts as a playoff win (earned advancement) but isn't a head-to-head matchup.
   const g = bye ? { s: +season, w: r, t: 'po', a: who(bye), b: 'bye', pa: 1, pb: 0, bye: true }
-                : { s: +season, w: r, t: 'po', a: who(a), b: who(b), pa: +pa, pb: +pb };
-  for (const u of [g.a, g.b]) if (u !== 'bye' && !known.has(u)) console.warn('Playoff username not found in Sleeper:', u);
+                : { s: +season, w: r, t: 'po', a: t(a), b: t(b), pa: +pa || 0, pb: +pb || 0, ...(pend ? { pend: true } : {}) };
+  for (const u of [g.a, g.b]) if (u && u !== 'bye' && !known.has(u)) console.warn('Playoff username not found in Sleeper:', u);
   games.push(g);
 }
 
-const clean = games.filter(g => g.a !== g.b || (console.warn('Skipped self-matchup', g.s, g.w, g.a), false));
+const clean = games.filter(g => !g.a || g.a !== g.b || (console.warn('Skipped self-matchup', g.s, g.w, g.a), false));
 writeFileSync('data.json', JSON.stringify({ updated: new Date().toISOString(), games: clean }));
 console.log(clean.length, 'games written');
