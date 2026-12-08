@@ -20,12 +20,20 @@ for (let id of START_IDS) {
 }
 
 const games = [];
+const divs = {}; // per season: division names + which division each user is in
 const state = await api('/state/nfl'); // current NFL season/week
 for (const l of bySeason.values()) {
   const [users, rosters] = await Promise.all([api(`/league/${l.league_id}/users`), api(`/league/${l.league_id}/rosters`)]);
   const uname = Object.fromEntries(users.map(u => [u.user_id, who(u.username || u.display_name)]));
   const owner = Object.fromEntries(rosters.map(r => [r.roster_id, uname[r.owner_id]]));
   const div = Object.fromEntries(rosters.map(r => [r.roster_id, r.settings?.division || 0]));
+  const teams = {};
+  for (const r of rosters) if (r.settings?.division && uname[r.owner_id]) teams[uname[r.owner_id]] = r.settings.division;
+  if (Object.keys(teams).length) {
+    const names = {};
+    for (let i = 1; i <= (l.settings?.divisions || Math.max(...Object.values(teams))); i++) names[i] = l.metadata?.[`division_${i}`] || `Division ${i}`;
+    divs[l.season] = { names, teams };
+  }
   for (let w = 1; w <= REG_WEEKS; w++) {
     if (+l.season === +state.season && w >= state.week) break; // skip the week still in progress
     const groups = {};
@@ -62,5 +70,5 @@ for (const row of rows) {
 }
 
 const clean = games.filter(g => !g.a || g.a !== g.b || (console.warn('Skipped self-matchup', g.s, g.w, g.a), false));
-writeFileSync('data.json', JSON.stringify({ updated: new Date().toISOString(), games: clean }));
+writeFileSync('data.json', JSON.stringify({ updated: new Date().toISOString(), games: clean, divs }));
 console.log(clean.length, 'games written');
